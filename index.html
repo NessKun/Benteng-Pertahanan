@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benteng Pertahanan — Tower Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-icon">🛡️</span>
+        <div>
+          <h1>Benteng Pertahanan</h1>
+          <p class="subtitle">Pertahankan markas dari gelombang musuh</p>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill stat-hp" title="Ketahanan Markas">
+          <span class="stat-label">Markas</span>
+          <span class="stat-value" id="hud-lives">20</span>
+        </div>
+        <div class="stat-pill stat-gold" title="Emas Tersedia">
+          <span class="stat-label">Emas</span>
+          <span class="stat-value" id="hud-gold">150</span>
+        </div>
+        <div class="stat-pill stat-wave" title="Gelombang Saat Ini">
+          <span class="stat-label">Gelombang</span>
+          <span class="stat-value" id="hud-wave">0 / 10</span>
+        </div>
+        <div class="stat-pill stat-score" title="Skor">
+          <span class="stat-label">Skor</span>
+          <span class="stat-value" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="btn-start-wave" class="btn btn-primary" title="Mulai Gelombang (Spasi)">
+          ▶ Mulai Gelombang
+        </button>
+        <button id="btn-speed" class="btn btn-secondary" title="Kecepatan Game">
+          1x
+        </button>
+        <button id="btn-pause" class="btn btn-secondary" title="Jeda (P)">
+          ⏸ Jeda
+        </button>
+        <button id="btn-sound" class="btn btn-secondary" title="Suara Efek">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Arena + Side Inspector -->
+    <main class="game-layout">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="960" height="576"></canvas>
+
+        <!-- Wave Banner -->
+        <div id="wave-banner" class="wave-banner hidden">
+          <span id="wave-banner-text">Gelombang 1 Dimulai!</span>
+        </div>
+
+        <!-- Overlay Modal (Start / Victory / Game Over) -->
+        <div id="game-overlay" class="overlay">
+          <div class="overlay-card">
+            <div class="overlay-badge" id="overlay-badge">MISI PERTAHANAN</div>
+            <h2 id="overlay-title">Siap Mempertahankan Markas?</h2>
+            <p id="overlay-desc">
+              Bangun menara di petak rumput, tingkatkan kekuatan pasukan, dan cegah musuh mencapai markas di ujung jalur.
+            </p>
+            <div class="overlay-stats hidden" id="overlay-stats">
+              <div><span>Gelombang</span><strong id="final-wave">0</strong></div>
+              <div><span>Musuh Kalah</span><strong id="final-kills">0</strong></div>
+              <div><span>Skor Akhir</span><strong id="final-score">0</strong></div>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-overlay-action" class="btn btn-primary btn-lg">Mulai Bermain</button>
+              <button id="btn-endless" class="btn btn-secondary btn-lg hidden">Lanjut Mode Endless</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Inspector / Build Panel -->
+      <aside class="side-panel">
+        <section class="panel-section">
+          <div class="panel-header">
+            <h2>Bangun Pertahanan</h2>
+            <span class="hint">Tombol 1–4</span>
+          </div>
+          <div id="tower-shop" class="tower-shop"></div>
+        </section>
+
+        <section class="panel-section inspector-section" id="inspector-panel">
+          <div class="panel-header">
+            <h2>Inspeksi Menara</h2>
+            <button id="btn-deselect" class="btn-link hidden">Tutup</button>
+          </div>
+          <div id="inspector-empty" class="inspector-empty">
+            Klik petak kosong untuk membangun, atau klik menara yang sudah ada untuk upgrade &amp; atur target.
+          </div>
+          <div id="inspector-content" class="inspector-content hidden">
+            <div class="inspector-title-row">
+              <span id="insp-icon" class="insp-icon">🏹</span>
+              <div>
+                <h3 id="insp-name">Penembak Jitu</h3>
+                <span id="insp-level" class="level-badge">Level 1</span>
+              </div>
+            </div>
+
+            <div class="insp-stats">
+              <div><span>Serangan</span><strong id="insp-dmg">25</strong></div>
+              <div><span>Jarak</span><strong id="insp-range">150</strong></div>
+              <div><span>Kecepatan</span><strong id="insp-rate">1.2/s</strong></div>
+              <div><span>Efek</span><strong id="insp-special">-</strong></div>
+            </div>
+
+            <div class="target-priority">
+              <label for="insp-target">Prioritas Target:</label>
+              <select id="insp-target">
+                <option value="first">Terdepan</option>
+                <option value="strongest">Terkuat</option>
+                <option value="closest">Terdekat</option>
+              </select>
+            </div>
+
+            <div class="insp-actions">
+              <button id="btn-upgrade" class="btn btn-primary">
+                ⬆ Upgrade (<span id="insp-upgrade-cost">60</span>)
+              </button>
+              <button id="btn-sell" class="btn btn-danger">
+                💰 Jual (+<span id="insp-sell-value">35</span>)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section legend-section">
+          <h2>Info Musuh</h2>
+          <ul class="enemy-legend">
+            <li><span class="dot dot-grunt"></span><strong>Prajurit</strong> — Seimbang</li>
+            <li><span class="dot dot-scout"></span><strong>Pengintai</strong> — Sangat cepat</li>
+            <li><span class="dot dot-tank"></span><strong>Lapis Baja</strong> — HP tebal</li>
+            <li><span class="dot dot-boss"></span><strong>Komandan Bos</strong> — Gelombang 5 &amp; 10</li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script defer src="audio.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="game.js"></script>
+</body>
+</html>
